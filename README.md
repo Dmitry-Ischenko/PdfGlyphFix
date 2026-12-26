@@ -1,19 +1,63 @@
-# PdfGlyphFix
+﻿# PdfGlyphFix
 
-PdfGlyphFix is a Windows utility in development for restoring missing `ToUnicode` maps in PDF files. These maps help PDF readers copy and search text that displays correctly but pastes as garbled characters.
+Восстанавливает копирование и поиск текста в PDF, где вместо кириллицы вставляются символы вроде «ɋɑȿɌ». Программа добавляет недостающие таблицы `ToUnicode` по данным встроенных шрифтов. Работает локально, без OCR и сетевых запросов.
 
-## Status
+## Запуск
 
-The project currently builds and exits without opening a window. PDF repair, file dialogs and command-line processing are planned.
+Нужны Windows и .NET Framework 4.8 или совместимая более новая версия 4.x. Для запуска достаточно одного `PdfGlyphFix.exe`.
 
-## Build
+Откройте приложение, выберите PDF и укажите имя новой копии. По умолчанию программа предложит `Имя-PdfGlyphFix.pdf` рядом с оригиналом. Отмена любого диалога завершает программу. Существующие файлы не перезаписываются.
 
-1. Install Visual Studio with the **.NET desktop development** workload and the .NET Framework 4.8 targeting pack.
-2. Open `PdfGlyphFix.slnx` in a version that supports SLNX, or open `PdfGlyphFix.csproj` directly.
-3. Select **Release | Any CPU** and build the project.
+## Командная строка
 
-The executable is written to `bin\Release\PdfGlyphFix.exe`.
+```bat
+PdfGlyphFix.exe --help
+PdfGlyphFix.exe --version
+PdfGlyphFix.exe --analyze "C:\Docs\Счёт.pdf"
+PdfGlyphFix.exe "C:\Docs\Счёт.pdf"
+PdfGlyphFix.exe "C:\Docs\Счёт.pdf" "C:\Docs\Результат.pdf"
+```
 
-## License
+Диагностика выводит сведения о документе и шрифтах без сохранения файла. Метка `missing` означает отсутствие таблицы. Возможность восстановления проверяется при обработке.
 
-[MIT](LICENSE)
+Приложение собрано как WinExe. Для ожидания завершения и получения кода в интерактивном cmd используйте `start "" /wait PdfGlyphFix.exe "input.pdf"`. В PowerShell можно использовать `$p = Start-Process .\PdfGlyphFix.exe -ArgumentList 'input.pdf' -Wait -PassThru` и затем `$p.ExitCode`.
+
+| Код | Значение |
+|---|---|
+| 0 | Успех или отмена в диалоге |
+| 1 | Общая ошибка |
+| 2 | Входной файл не найден |
+| 3 | Ошибка чтения, неподдерживаемый PDF или неоднозначный шрифт |
+| 4 | Для поддерживаемых шрифтов исправление не требуется |
+| 5 | Невозможно сохранить копию, в том числе если файл уже существует |
+| 6 | Ошибка аргументов |
+
+## Границы поддержки
+
+- Обрабатываются шрифты Type0 с Identity-H, CIDFontType2, встроенным FontFile2 и таблицей Unicode cmap формата 4 (основная многоязычная плоскость).
+- Коды символов берутся из явных ширин /W. Поддерживаются прямое соответствие CID и GID и поток CIDToGIDMap. Коды, заданные только через ширину по умолчанию, могут остаться без соответствия.
+- Если глиф общий для двух видов пробела или дефиса, выбирается обычный пробел или дефис. При других обнаруженных неоднозначностях обработка прекращается.
+- Существующие ToUnicode не заменяются. Сканы, другие кодировки и повреждённые таблицы не исправляются.
+- Документы с обнаруженными признаками подписи, шифрования или интерактивных форм отклоняются. Проверка маркеров консервативна и может отклонить неподписанный PDF. Не используйте приложение для сохранения юридически значимых подписей.
+- PDFsharp пересобирает документ. Оригинал сохраняется. Перед использованием проверьте текст и вид копии.
+
+## Сборка и тестирование
+
+Установите Visual Studio с компонентами разработки классических приложений .NET и targeting pack .NET Framework 4.8. Откройте `PdfGlyphFix.slnx` или `PdfGlyphFix.csproj`. В Developer PowerShell выполните
+
+```powershell
+msbuild PdfGlyphFix.csproj /restore /p:Configuration=Release
+```
+
+Для распространения используйте только `bin\Release\PdfGlyphFix.exe`. Зависимости упакованы Costura.Fody.
+
+Для регрессионных тестов нужны Python 3, Arial из Windows и три пакета. Тесты создают временные двухстраничные PDF, проверяют извлечение текста, пиксельное совпадение страниц, коды возврата и защиту файлов.
+
+```powershell
+python -m pip install pypdf pypdfium2 Pillow
+python tests/regression.py bin/Release/PdfGlyphFix.exe
+```
+
+## Лицензия
+
+[MIT](LICENSE) · [Сторонние компоненты](THIRD-PARTY-NOTICES.txt) · [История версий](CHANGELOG.md)

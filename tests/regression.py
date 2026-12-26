@@ -1,0 +1,82 @@
+﻿"""Black-box regression checks. Fixtures are generated locally and never shipped."""
+import os
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+import pypdfium2 as pdfium
+from pypdf import PdfReader, PdfWriter
+from pypdf.generic import (ArrayObject, DecodedStreamObject, DictionaryObject,
+                           NameObject as N, NumberObject as I)
+
+
+def fixture(path, bad=False):
+    pdf = PdfWriter()
+    font = DecodedStreamObject()
+    data = (Path(os.environ["WINDIR"]) / "Fonts/arial.ttf").read_bytes()
+    font.set_data(data if not bad else b"invalid")
+    font[N("/Length1")] = I(len(data))
+    descriptor = DictionaryObject({
+        N("/Type"): N("/FontDescriptor"), N("/FontName"): N("/Arial"),
+        N("/FontFile2"): pdf._add_object(font), N("/Flags"): I(32),
+        N("/FontBBox"): ArrayObject(map(I, [-700, -330, 2100, 1100])),
+        N("/ItalicAngle"): I(0), N("/Ascent"): I(905), N("/Descent"): I(-212),
+        N("/CapHeight"): I(716), N("/StemV"): I(80)})
+    from pypdf.generic import TextStringObject as T
+    cid = DictionaryObject({
+        N("/Type"): N("/Font"), N("/Subtype"): N("/CIDFontType2"),
+        N("/BaseFont"): N("/Arial"), N("/CIDToGIDMap"): N("/Identity"),
+        N("/CIDSystemInfo"): DictionaryObject({
+            N("/Registry"): T("Adobe"), N("/Ordering"): T("Identity"), N("/Supplement"): I(0)}),
+        N("/FontDescriptor"): pdf._add_object(descriptor),
+        N("/W"): ArrayObject(map(I, [3, 3, 300, 19, 28, 550, 570, 633, 750, 651, 651, 900]))})
+    face = pdf._add_object(DictionaryObject({
+        N("/Type"): N("/Font"), N("/Subtype"): N("/Type0"),
+        N("/BaseFont"): N("/Arial"), N("/Encoding"): N("/Identity-H"),
+        N("/DescendantFonts"): ArrayObject([pdf._add_object(cid)])}))
+    for _ in range(2):
+        page = pdf.add_blank_page(350, 100)
+        page[N("/Resources")] = DictionaryObject({N("/Font"): DictionaryObject({N("/F"): face})})
+        stream = DecodedStreamObject()
+        stream.set_data(b"BT /F 20 Tf 20 40 Td <024B0251023F024C0003028B00030014> Tj ET")
+        page[N("/Contents")] = pdf._add_object(stream)
+    pdf.write(path)
+
+
+def run(code, *args):
+    p = subprocess.run([exe, *args], capture_output=True, timeout=30)
+    assert p.returncode == code, (args, p.returncode, p.stderr)
+    return p.stdout
+
+
+exe = Path(sys.argv[1]).resolve()
+with tempfile.TemporaryDirectory() as tmp:
+    source = Path(tmp) / "Тест счета.pdf"
+    out = source.with_name("Тест счета-PdfGlyphFix.pdf")
+    assert b"--version" in run(0, "--help")
+    assert b"PdfGlyphFix" in run(0, "--version")
+    run(6, "--unknown")
+    run(2, source)
+    source.write_bytes(b"broken")
+    run(3, source)
+    fixture(source, bad=True)
+    run(3, source)
+    assert not out.exists()
+    fixture(source)
+    original = source.read_bytes()
+    assert run(0, "--analyze", source).count(b"missing") == 1
+    run(6, source, source)
+    run(0, source)
+    saved = out.read_bytes()
+    run(5, source, out)
+    assert saved == out.read_bytes() and source.read_bytes() == original
+    run(4, out)
+    run(0, source, Path(tmp) / "explicit.pdf")
+    assert len(PdfReader(out).pages) == 2
+    with pdfium.PdfDocument(source) as a, pdfium.PdfDocument(out) as b:
+        for index in range(2):
+            x, y = a[index], b[index]
+            assert x.render(scale=2).to_pil().tobytes() == y.render(scale=2).to_pil().tobytes()
+            assert "СЧЕТ№1" in y.get_textpage().get_text_range().replace(" ", "")
+print("CLI, recovery, rendering and file safety checks passed.")

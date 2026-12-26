@@ -6,11 +6,11 @@ using System.Runtime.InteropServices;
 // набора атрибутов. Измените значения этих атрибутов для изменения сведений,
 // связанных со сборкой.
 [assembly: AssemblyTitle("PdfGlyphFix")]
-[assembly: AssemblyDescription("")]
+[assembly: AssemblyDescription("Restores missing ToUnicode mappings in PDF documents.")]
 [assembly: AssemblyConfiguration("")]
-[assembly: AssemblyCompany("")]
+[assembly: AssemblyCompany("Ищенко Дмитрий")]
 [assembly: AssemblyProduct("PdfGlyphFix")]
-[assembly: AssemblyCopyright("Copyright ©  2026")]
+[assembly: AssemblyCopyright("Copyright © 2026 Ищенко Дмитрий")]
 [assembly: AssemblyTrademark("")]
 [assembly: AssemblyCulture("")]
 

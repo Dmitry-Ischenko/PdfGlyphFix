@@ -1,18 +1,21 @@
 ﻿using System;
 using System.Windows.Forms;
+using PdfGlyphFix.Cli;
+using PdfGlyphFix.Gui;
 
 namespace PdfGlyphFix
 {
     internal static class Program
     {
-        /// <summary>
-        /// Главная точка входа для приложения.
-        /// </summary>
         [STAThread]
-        static void Main()
+        private static int Main(string[] args)
         {
+            if (args.Length != 0)
+                return (int)CliRunner.Run(args);
+
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
+            return (int)GuiRunner.Run();
         }
     }
 }

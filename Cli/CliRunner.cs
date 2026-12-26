@@ -1,0 +1,60 @@
+﻿using System;
+using System.IO;
+using System.Reflection;
+using System.Runtime.InteropServices;
+
+namespace PdfGlyphFix.Cli
+{
+    internal static class CliRunner
+    {
+        [DllImport("kernel32.dll")]
+        private static extern bool AttachConsole(uint processId);
+
+        internal static ExitCode Run(string[] args)
+        {
+            AttachConsole(uint.MaxValue); // ATTACH_PARENT_PROCESS
+            try
+            {
+                if (args.Length == 1 && args[0] == "--help")
+                {
+                    Console.WriteLine(@"PdfGlyphFix.exe [input.pdf [output.pdf]]
+PdfGlyphFix.exe --help | --version
+No arguments: open the file picker.
+Default output: <name>-PdfGlyphFix.pdf");
+                    return ExitCode.Success;
+                }
+                if (args.Length == 1 && args[0] == "--version")
+                {
+                    Console.WriteLine("PdfGlyphFix " + Assembly.GetExecutingAssembly().GetName().Version);
+                    return ExitCode.Success;
+                }
+                if (args.Length > 2 || Array.Exists(args, a => string.IsNullOrWhiteSpace(a) ||
+                    a.StartsWith("-", StringComparison.Ordinal) ||
+                    !a.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase)))
+                    return Fail(ExitCode.InvalidArguments, "Invalid arguments. See --help.");
+
+                string input = Path.GetFullPath(args[0]);
+                string output = args.Length == 2 ? Path.GetFullPath(args[1]) : Paths.DefaultOutput(input);
+                if (string.Equals(input, output, StringComparison.OrdinalIgnoreCase))
+                    return Fail(ExitCode.InvalidArguments, "Input and output must differ.");
+                if (!File.Exists(input))
+                    return Fail(ExitCode.InputNotFound, "Input file not found: " + input);
+                return Fail(ExitCode.Error, "Repair is not available yet.");
+            }
+            catch (Exception ex) when (ex is ArgumentException || ex is NotSupportedException || ex is PathTooLongException)
+            {
+                return Fail(ExitCode.InvalidArguments, ex.Message);
+            }
+            catch (Exception ex)
+            {
+                return Fail(ExitCode.Error, ex.Message);
+            }
+        }
+
+        private static ExitCode Fail(ExitCode code, string message)
+        {
+            Console.Error.WriteLine(message);
+            return code;
+        }
+    }
+}

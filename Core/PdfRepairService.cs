@@ -7,7 +7,7 @@ namespace PdfGlyphFix.Core
 {
     internal static class PdfRepairService
     {
-        internal static ExitCode Run(string input, Func<string> chooseOutput, Action<string> notify)
+        internal static ExitCode Run(string input, Func<string> chooseOutput, Action<string> notify, Resolver resolver = null)
         {
             byte[] repaired;
 
@@ -23,9 +23,10 @@ namespace PdfGlyphFix.Core
                         notify("No repair needed / Исправление не требуется.");
                         return ExitCode.NoRepairNeeded;
                     }
+                    if (resolver == null) resolver = new Resolver();
                     int pages = pdf.PageCount;
                     foreach (var font in fonts)
-                        ToUnicodeBuilder.Attach(pdf, font, GlyphMapper.Recover(font));
+                        ToUnicodeBuilder.Attach(pdf, font, GlyphMapper.Recover(font, resolver));
                     pdf.Save(buffer, false);
                     repaired = buffer.ToArray();
                     using (var stream = new MemoryStream(repaired, false))
@@ -36,6 +37,8 @@ namespace PdfGlyphFix.Core
                     }
                 }
             }
+            catch (ChoiceRequired ex) { notify(ex.Message); return ExitCode.ChoiceRequired; }
+            catch (OperationCanceledException) { return ExitCode.Cancelled; }
             catch (Exception ex)
             {
                 notify(ex.Message);

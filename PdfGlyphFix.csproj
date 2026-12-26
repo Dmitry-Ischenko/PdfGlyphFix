@@ -62,6 +62,14 @@
     <PackageReference Include="Fody" Version="6.9.3" PrivateAssets="all" />
     <PackageReference Include="Costura.Fody" Version="6.0.0" PrivateAssets="all" />
     <EmbeddedResource Include="THIRD-PARTY-NOTICES.txt" />
+    <Compile Include="Core\Resolver.cs" />
+    <Reference Include="System.Web.Extensions" />
+    <PackageReference Include="Microsoft.Windows.SDK.Contracts" Version="10.0.19041.1" PrivateAssets="all" />
+    <Reference Include="System.Numerics" />
+    <Compile Include="Gui\Preview.cs" />
+    <Compile Include="Gui\TextLocator.cs" />
+    <Compile Include="Gui\MappingDialog.cs" />
+    <Compile Include="Gui\MappingManager.cs" />
     <Compile Include="Program.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <EmbeddedResource Include="Properties\Resources.resx">

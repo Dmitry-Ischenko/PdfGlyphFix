@@ -59,10 +59,14 @@ namespace PdfGlyphFix.Core
             {
                 Console.WriteLine("PDF {0:0.0}, pages: {1}, producer: {2}",
                     pdf.Version / 10.0, pdf.PageCount, pdf.Info.Producer);
+                var resolver = new Resolver { Report = Console.WriteLine };
                 foreach (var font in Fonts(pdf))
+                {
                     Console.WriteLine("{0} {1} ToUnicode: {2}", font.Elements.GetName("/BaseFont"),
                         font.Elements["/Encoding"], font.Elements.ContainsKey("/ToUnicode") ?
                         "present" : Candidate(font) ? "missing" : "not targeted");
+                    if (Candidate(font)) GlyphMapper.Recover(font, resolver);
+                }
             }
         }
     }

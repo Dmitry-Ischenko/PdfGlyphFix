@@ -24,10 +24,15 @@ namespace PdfGlyphFix.Gui
             }
         }
 
+        internal static Core.Resolver Interactive(string input) => new Core.Resolver
+        {
+            Prompt = (entry, font, cid) => MappingDialog.Ask(input, entry, font, cid)
+        };
+
         private static ExitCode Process(string input)
         {
             return Core.PdfRepairService.Run(input, () => ChooseOutput(input),
-                message => MessageBox.Show(message, "PdfGlyphFix"));
+                message => MessageBox.Show(message, "PdfGlyphFix"), Interactive(input));
         }
 
         private static string ChooseOutput(string input)

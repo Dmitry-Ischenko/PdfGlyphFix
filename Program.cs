@@ -10,10 +10,12 @@ namespace PdfGlyphFix
         [STAThread]
         private static int Main(string[] args)
         {
+            Application.EnableVisualStyles();
+            if (args.Length == 0 && (Control.ModifierKeys & Keys.Shift) != 0)
+                return (int)MappingManager.Open();
             if (args.Length != 0)
                 return (int)CliRunner.Run(args);
 
-            Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             return (int)GuiRunner.Run();
         }

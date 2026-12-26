@@ -1,5 +1,6 @@
 ﻿using System;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using System.Runtime.InteropServices;
 
@@ -19,11 +20,14 @@ namespace PdfGlyphFix.Cli
                 {
                     Console.WriteLine(@"PdfGlyphFix.exe [input.pdf [output.pdf]]
 PdfGlyphFix.exe --analyze input.pdf
+PdfGlyphFix.exe --interactive input.pdf [output.pdf]
+PdfGlyphFix.exe --mappings
 PdfGlyphFix.exe --help | --version
 No arguments: open the file picker.
 Default output: <name>-PdfGlyphFix.pdf (existing files are never replaced).
 Exit codes: 0 success, 1 error, 2 missing input, 3 unsupported PDF,
-            4 no repair needed, 5 save failed, 6 invalid arguments.");
+            4 no repair needed, 5 save failed, 6 invalid arguments,
+            7 unresolved glyph, 8 cancelled.");
                     return ExitCode.Success;
                 }
                 if (args.Length == 1 && args[0] == "--version")
@@ -31,7 +35,11 @@ Exit codes: 0 success, 1 error, 2 missing input, 3 unsupported PDF,
                     Console.WriteLine("PdfGlyphFix " + Assembly.GetExecutingAssembly().GetName().Version.ToString(3));
                     return ExitCode.Success;
                 }
-                bool analyze = args.Length == 2 && args[0] == "--analyze";
+                if (args.Length == 1 && args[0] == "--mappings")
+                    return Gui.MappingManager.Open();
+                bool interactive = args.Length >= 2 && args[0] == "--interactive";
+                if (interactive) args = args.Skip(1).ToArray();
+                bool analyze = !interactive && args.Length == 2 && args[0] == "--analyze";
                 if (analyze) args = new[] { args[1] };
                 if (args.Length > 2 || Array.Exists(args, a => string.IsNullOrWhiteSpace(a) ||
                     a.StartsWith("-", StringComparison.Ordinal) ||
@@ -50,7 +58,8 @@ Exit codes: 0 success, 1 error, 2 missing input, 3 unsupported PDF,
                     catch (Exception ex) { return Fail(ExitCode.UnsupportedPdf, ex.Message); }
                     return ExitCode.Success;
                 }
-                var result = Core.PdfRepairService.Run(input, () => output, Console.Error.WriteLine);
+                var result = Core.PdfRepairService.Run(input, () => output, Console.Error.WriteLine,
+                    interactive ? Gui.GuiRunner.Interactive(input) : null);
                 if (result == ExitCode.Success) Console.WriteLine(output);
                 return result;
             }

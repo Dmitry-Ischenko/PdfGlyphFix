@@ -10,7 +10,7 @@ namespace PdfGlyphFix.Core
         private static InvalidDataException Unsupported() =>
             new InvalidDataException("Unsupported or ambiguous font / Не удалось однозначно восстановить шрифт.");
 
-        internal static SortedDictionary<int, int> Recover(PdfDictionary font)
+        internal static SortedDictionary<int, int> Recover(PdfDictionary font, Resolver resolver)
         {
             var cid = font.Elements.GetArray("/DescendantFonts")?.Elements.GetDictionary(0);
             if (cid == null || cid.Elements.GetName("/Subtype") != "/CIDFontType2")
@@ -18,7 +18,8 @@ namespace PdfGlyphFix.Core
             var descriptor = cid.Elements.GetDictionary("/FontDescriptor");
             var file = descriptor?.Elements.GetDictionary("/FontFile2");
             if (file?.Stream == null) throw Unsupported();
-            var unicode = ReadCmap(file.Stream.UnfilteredValue);
+            var data = file.Stream.UnfilteredValue;
+            var unicode = ReadCmap(data);
 
             byte[] gids = null;
             if (cid.Elements.ContainsKey("/CIDToGIDMap") &&
@@ -51,9 +52,9 @@ namespace PdfGlyphFix.Core
                 {
                     if (code == 0) continue;
                     int gid = gids == null ? code : U16(gids, code * 2);
-                    if (!unicode.TryGetValue(gid, out int scalar) || scalar == 0 || result.ContainsKey(code))
+                    if (!unicode.TryGetValue(gid, out var candidates) || result.ContainsKey(code))
                         throw Unsupported();
-                    result.Add(code, scalar);
+                    result.Add(code, resolver.Resolve(font, data, code, gid, candidates));
                 }
             }
             if (result.Count == 0) throw Unsupported();
@@ -69,8 +70,33 @@ namespace PdfGlyphFix.Core
         private static int Offset(byte[] data, int offset) =>
             checked(U16(data, offset) * 65536 + U16(data, offset + 2));
 
+        // Hash only this glyph's TrueType record so unrelated subset changes do not affect it.
+        internal static string Fingerprint(byte[] data, int gid)
+        {
+            int head = 0, loca = 0, glyf = 0;
+            for (int i = 0; i < U16(data, 4); i++)
+            {
+                int t = 12 + 16 * i;
+                switch (System.Text.Encoding.ASCII.GetString(data, t, 4))
+                {
+                    case "head": head = Offset(data, t + 8); break;
+                    case "loca": loca = Offset(data, t + 8); break;
+                    case "glyf": glyf = Offset(data, t + 8); break;
+                }
+            }
+            using (var hash = System.Security.Cryptography.SHA256.Create())
+            {
+                if (head == 0 || loca == 0 || glyf == 0)
+                    return Convert.ToBase64String(hash.ComputeHash(data));
+                bool shortOffsets = U16(data, head + 50) == 0;
+                int start = shortOffsets ? U16(data, loca + gid * 2) * 2 : Offset(data, loca + gid * 4);
+                int end = shortOffsets ? U16(data, loca + gid * 2 + 2) * 2 : Offset(data, loca + gid * 4 + 4);
+                return Convert.ToBase64String(hash.ComputeHash(data, checked(glyf + start), end - start));
+            }
+        }
+
         // Prefer the Windows Unicode BMP subtable, then the Unicode platform.
-        internal static Dictionary<int, int> ReadCmap(byte[] data)
+        internal static Dictionary<int, List<int>> ReadCmap(byte[] data)
         {
             int cmap = 0;
             for (int i = 0; i < U16(data, 4); i++)
@@ -98,7 +124,7 @@ namespace PdfGlyphFix.Core
             byte[] b = new byte[size];
             Buffer.BlockCopy(data, table, b, 0, size);
             int n = U16(b, 6) / 2;
-            var result = new Dictionary<int, int>();
+            var result = new Dictionary<int, List<int>>();
             int previous = -1;
             for (int j = 0; j < n; j++)
             {
@@ -116,13 +142,9 @@ namespace PdfGlyphFix.Core
                     if (range != 0 && raw == 0) continue;
                     int glyph = (raw + delta) & 0xffff;
                     if (glyph == 0 || c < 32 || char.IsSurrogate((char)c)) continue;
-                    if (result.TryGetValue(glyph, out int old))
-                    {
-                        // Canonicalize only the common space and hyphen aliases.
-                        if ((old == 32 && c == 160) || (old == 45 && c == 173)) continue;
-                        result[glyph] = 0;
-                    }
-                    else result.Add(glyph, c);
+                    if (!result.TryGetValue(glyph, out var values))
+                        result[glyph] = values = new List<int>();
+                    values.Add(c);
                 }
             }
             return result;

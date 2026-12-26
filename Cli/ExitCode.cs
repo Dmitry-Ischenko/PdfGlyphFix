@@ -8,6 +8,8 @@
         UnsupportedPdf = 3,
         NoRepairNeeded = 4,
         SaveFailed = 5,
-        InvalidArguments = 6
+        InvalidArguments = 6,
+        ChoiceRequired = 7,
+        Cancelled = 8
     }
 }

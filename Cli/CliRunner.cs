@@ -47,7 +47,9 @@ Default output: <name>-PdfGlyphFix.pdf");
                     Core.FontAnalyzer.Report(input);
                     return ExitCode.Success;
                 }
-                return Fail(ExitCode.Error, "Repair is not available yet.");
+                var result = Core.PdfRepairService.Run(input, () => output, Console.Error.WriteLine);
+                if (result == ExitCode.Success) Console.WriteLine(output);
+                return result;
             }
             catch (Exception ex) when (ex is ArgumentException || ex is NotSupportedException || ex is PathTooLongException)
             {

@@ -26,8 +26,8 @@ namespace PdfGlyphFix.Gui
 
         private static ExitCode Process(string input)
         {
-            MessageBox.Show("Обработка пока недоступна.", "PdfGlyphFix");
-            return ExitCode.Error;
+            return Core.PdfRepairService.Run(input, () => ChooseOutput(input),
+                message => MessageBox.Show(message, "PdfGlyphFix"));
         }
 
         private static string ChooseOutput(string input)

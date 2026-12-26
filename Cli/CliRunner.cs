@@ -46,7 +46,8 @@ Exit codes: 0 success, 1 error, 2 missing input, 3 unsupported PDF,
                     return Fail(ExitCode.InputNotFound, "Input file not found: " + input);
                 if (analyze)
                 {
-                    Core.FontAnalyzer.Report(input);
+                    try { Core.FontAnalyzer.Report(input); }
+                    catch (Exception ex) { return Fail(ExitCode.UnsupportedPdf, ex.Message); }
                     return ExitCode.Success;
                 }
                 var result = Core.PdfRepairService.Run(input, () => output, Console.Error.WriteLine);

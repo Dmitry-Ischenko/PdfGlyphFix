@@ -60,6 +60,13 @@ with tempfile.TemporaryDirectory() as tmp:
     run(2, source)
     source.write_bytes(b"broken")
     run(3, source)
+    run(3, "--analyze", source)
+    fixture(source)
+    for marker in (b"/ByteRange", b"/Encrypt"):
+        source.write_bytes(source.read_bytes() + b"\n% " + marker)
+        run(3, source)
+        assert not out.exists()
+        fixture(source)
     fixture(source, bad=True)
     run(3, source)
     assert not out.exists()

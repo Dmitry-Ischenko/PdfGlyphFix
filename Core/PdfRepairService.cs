@@ -10,17 +10,17 @@ namespace PdfGlyphFix.Core
         internal static ExitCode Run(string input, Func<string> chooseOutput, Action<string> notify)
         {
             byte[] repaired;
-            int count;
+
             try
             {
                 using (var pdf = PdfSource.Open(input))
                 using (var buffer = new MemoryStream())
                 {
                     var fonts = FontAnalyzer.Fonts(pdf).Where(FontAnalyzer.Candidate).ToList();
-                    count = fonts.Count;
-                    if (count == 0)
+
+                    if (fonts.Count == 0)
                     {
-                        notify("No missing Identity-H maps / Нет отсутствующих таблиц Identity-H.");
+                        notify("No repair needed / Исправление не требуется.");
                         return ExitCode.NoRepairNeeded;
                     }
                     int pages = pdf.PageCount;
@@ -48,13 +48,22 @@ namespace PdfGlyphFix.Core
             {
                 // Commit only a fully written file, without replacing an existing path.
                 string temp = Path.Combine(Path.GetDirectoryName(output), Path.GetRandomFileName());
-                using (var file = new FileStream(temp, FileMode.CreateNew, FileAccess.Write))
+                bool created = false;
+                try
                 {
-                    try { file.Write(repaired, 0, repaired.Length); }
-                    catch { file.Dispose(); File.Delete(temp); throw; }
+                    using (var file = new FileStream(temp, FileMode.CreateNew, FileAccess.Write))
+                    {
+                        created = true;
+                        file.Write(repaired, 0, repaired.Length);
+                    }
+                    File.Move(temp, output);
+                    created = false;
+
                 }
-                try { File.Move(temp, output); }
-                catch { File.Delete(temp); throw; }
+                finally
+                {
+                    if (created) File.Delete(temp);
+                }
                 return ExitCode.Success;
             }
             catch (Exception ex)

@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 using PdfSharp.Pdf;
 
 namespace PdfGlyphFix.Core
@@ -53,6 +54,9 @@ namespace PdfGlyphFix.Core
             font.Elements.GetName("/Encoding") == "/Identity-H" &&
             !font.Elements.ContainsKey("/ToUnicode");
 
+        internal const string OcrNotice = "В документе не найден текстовый слой. " +
+            "Восстановить Unicode невозможно. Для копирования текста требуется распознавание (OCR).";
+
         internal static void Report(string path)
         {
             using (var pdf = PdfSource.Open(path))
@@ -60,7 +64,9 @@ namespace PdfGlyphFix.Core
                 Console.WriteLine("PDF {0:0.0}, pages: {1}, producer: {2}",
                     pdf.Version / 10.0, pdf.PageCount, pdf.Info.Producer);
                 var resolver = new Resolver { Report = Console.WriteLine };
-                foreach (var font in Fonts(pdf))
+                var fonts = Fonts(pdf).ToList();
+                if (fonts.Count == 0) Console.WriteLine(OcrNotice);
+                foreach (var font in fonts)
                 {
                     Console.WriteLine("{0} {1} ToUnicode: {2}", font.Elements.GetName("/BaseFont"),
                         font.Elements["/Encoding"], font.Elements.ContainsKey("/ToUnicode") ?

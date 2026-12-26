@@ -10,6 +10,7 @@
         SaveFailed = 5,
         InvalidArguments = 6,
         ChoiceRequired = 7,
-        Cancelled = 8
+        Cancelled = 8,
+        OcrRequired = 9
     }
 }

@@ -16,7 +16,13 @@ namespace PdfGlyphFix.Core
                 using (var pdf = PdfSource.Open(input))
                 using (var buffer = new MemoryStream())
                 {
-                    var fonts = FontAnalyzer.Fonts(pdf).Where(FontAnalyzer.Candidate).ToList();
+                    var allFonts = FontAnalyzer.Fonts(pdf).ToList();
+                    if (allFonts.Count == 0)
+                    {
+                        notify(FontAnalyzer.OcrNotice);
+                        return ExitCode.OcrRequired;
+                    }
+                    var fonts = allFonts.Where(FontAnalyzer.Candidate).ToList();
 
                     if (fonts.Count == 0)
                     {

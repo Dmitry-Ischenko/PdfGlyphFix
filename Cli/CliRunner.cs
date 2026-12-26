@@ -27,7 +27,7 @@ No arguments: open the file picker.
 Default output: <name>-PdfGlyphFix.pdf (existing files are never replaced).
 Exit codes: 0 success, 1 error, 2 missing input, 3 unsupported PDF,
             4 no repair needed, 5 save failed, 6 invalid arguments,
-            7 unresolved glyph, 8 cancelled.");
+            7 unresolved glyph, 8 cancelled, 9 no text layer (OCR required).");
                     return ExitCode.Success;
                 }
                 if (args.Length == 1 && args[0] == "--version")

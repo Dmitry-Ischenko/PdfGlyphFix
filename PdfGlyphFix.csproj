@@ -6,6 +6,7 @@
     <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
     <ProjectGuid>{FCB3D4FC-53DB-43C4-AC3E-DD542D224290}</ProjectGuid>
     <OutputType>WinExe</OutputType>
+    <ApplicationIcon>PdfGlyphFix.ico</ApplicationIcon>
     <RootNamespace>PdfGlyphFix</RootNamespace>
     <AssemblyName>PdfGlyphFix</AssemblyName>
     <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
@@ -47,11 +48,17 @@
     <Reference Include="System.Xml" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="Cli\*.cs" />
-    <Compile Include="Gui\*.cs" />
+    <Compile Include="Cli\CliRunner.cs" />
+    <Compile Include="Cli\ExitCode.cs" />
+    <Compile Include="Gui\GuiRunner.cs" />
     <Compile Include="Paths.cs" />
     <PackageReference Include="PDFsharp-GDI" Version="6.2.4" />
-    <Compile Include="Core\*.cs" />
+    <Content Include="PdfGlyphFix.ico" />
+    <Compile Include="Core\FontAnalyzer.cs" />
+    <Compile Include="Core\GlyphMapper.cs" />
+    <Compile Include="Core\PdfRepairService.cs" />
+    <Compile Include="Core\PdfSource.cs" />
+    <Compile Include="Core\ToUnicodeBuilder.cs" />
     <PackageReference Include="Fody" Version="6.9.3" PrivateAssets="all" />
     <PackageReference Include="Costura.Fody" Version="6.0.0" PrivateAssets="all" />
     <Compile Include="Program.cs" />

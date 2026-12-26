@@ -21,12 +21,14 @@ namespace PdfGlyphFix.Cli
 PdfGlyphFix.exe --analyze input.pdf
 PdfGlyphFix.exe --help | --version
 No arguments: open the file picker.
-Default output: <name>-PdfGlyphFix.pdf");
+Default output: <name>-PdfGlyphFix.pdf (existing files are never replaced).
+Exit codes: 0 success, 1 error, 2 missing input, 3 unsupported PDF,
+            4 no repair needed, 5 save failed, 6 invalid arguments.");
                     return ExitCode.Success;
                 }
                 if (args.Length == 1 && args[0] == "--version")
                 {
-                    Console.WriteLine("PdfGlyphFix " + Assembly.GetExecutingAssembly().GetName().Version);
+                    Console.WriteLine("PdfGlyphFix " + Assembly.GetExecutingAssembly().GetName().Version.ToString(3));
                     return ExitCode.Success;
                 }
                 bool analyze = args.Length == 2 && args[0] == "--analyze";

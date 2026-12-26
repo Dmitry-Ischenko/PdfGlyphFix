@@ -18,6 +18,7 @@ namespace PdfGlyphFix.Cli
                 if (args.Length == 1 && args[0] == "--help")
                 {
                     Console.WriteLine(@"PdfGlyphFix.exe [input.pdf [output.pdf]]
+PdfGlyphFix.exe --analyze input.pdf
 PdfGlyphFix.exe --help | --version
 No arguments: open the file picker.
 Default output: <name>-PdfGlyphFix.pdf");
@@ -28,6 +29,8 @@ Default output: <name>-PdfGlyphFix.pdf");
                     Console.WriteLine("PdfGlyphFix " + Assembly.GetExecutingAssembly().GetName().Version);
                     return ExitCode.Success;
                 }
+                bool analyze = args.Length == 2 && args[0] == "--analyze";
+                if (analyze) args = new[] { args[1] };
                 if (args.Length > 2 || Array.Exists(args, a => string.IsNullOrWhiteSpace(a) ||
                     a.StartsWith("-", StringComparison.Ordinal) ||
                     !a.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase)))
@@ -39,6 +42,11 @@ Default output: <name>-PdfGlyphFix.pdf");
                     return Fail(ExitCode.InvalidArguments, "Input and output must differ.");
                 if (!File.Exists(input))
                     return Fail(ExitCode.InputNotFound, "Input file not found: " + input);
+                if (analyze)
+                {
+                    Core.FontAnalyzer.Report(input);
+                    return ExitCode.Success;
+                }
                 return Fail(ExitCode.Error, "Repair is not available yet.");
             }
             catch (Exception ex) when (ex is ArgumentException || ex is NotSupportedException || ex is PathTooLongException)

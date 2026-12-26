@@ -50,6 +50,8 @@
     <Compile Include="Cli\*.cs" />
     <Compile Include="Gui\*.cs" />
     <Compile Include="Paths.cs" />
+    <PackageReference Include="PDFsharp-GDI" Version="6.2.4" />
+    <Compile Include="Core\*.cs" />
     <Compile Include="Program.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <EmbeddedResource Include="Properties\Resources.resx">

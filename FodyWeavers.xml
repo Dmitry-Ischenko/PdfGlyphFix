@@ -1,3 +1,11 @@
 ﻿<Weavers GenerateXsd="false">
-  <Costura DisableCompression="false" />
+  <Costura IncludeDebugSymbols="false">
+    <ExcludeAssemblies>
+      PdfSharp.BarCodes-gdi
+      PdfSharp.Charting-gdi
+      PdfSharp.Quality-gdi
+      PdfSharp.Snippets-gdi
+      PdfSharp.WPFonts
+    </ExcludeAssemblies>
+  </Costura>
 </Weavers>

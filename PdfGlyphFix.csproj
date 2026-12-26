@@ -52,6 +52,8 @@
     <Compile Include="Paths.cs" />
     <PackageReference Include="PDFsharp-GDI" Version="6.2.4" />
     <Compile Include="Core\*.cs" />
+    <PackageReference Include="Fody" Version="6.9.3" PrivateAssets="all" />
+    <PackageReference Include="Costura.Fody" Version="6.0.0" PrivateAssets="all" />
     <Compile Include="Program.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <EmbeddedResource Include="Properties\Resources.resx">
